@@ -1,0 +1,15 @@
+node_modules/
+config.json
+.demo-data/
+*.log
+*.pid
+.env*
+*.jsonl
+*.sqlite*
+*.zip
+state.json*
+automation-install.json
+automation.json
+tray-state.json
+service.json
+

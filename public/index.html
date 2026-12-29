@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="记录 Codex 限额重置前最后一次观测到的剩余额度。"
+    />
+    <title>Codex 限额记录器</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Codex 限额记录器">
+          <span class="brand-mark" aria-hidden="true">CQ</span>
+          <span>
+            <strong>Quota Recorder</strong>
+            <small>Codex limit observer</small>
+          </span>
+        </a>
+        <div class="topbar-actions">
+          <a class="button button-secondary" href="/automation.html">自动化</a>
+          <span id="service-pill" class="service-pill is-starting">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span id="service-text">正在连接</span>
+          </span>
+          <button id="refresh-button" class="button button-secondary" type="button">
+            立即采样
+          </button>
+          <a class="button button-primary" href="/api/export.csv">导出 CSV</a>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow">RESET MEMORY · 本地持久化</span>
+            <h1>重置发生之前，<br /><em>还剩多少？</em></h1>
+            <p>
+              后台服务与 Codex 独立运行，每分钟读取一次限额。额度回升时，先保存回升前最后读数，再标记重置类型。
+            </p>
+            <div class="hero-meta">
+              <span><b id="poll-value">—</b> 秒采样</span>
+              <span><b id="source-value">—</b> 数据源</span>
+              <span><b id="window-count">0</b> 个窗口</span>
+              <span><b>独立</b> 后台服务</span>
+            </div>
+          </div>
+
+          <article id="latest-reset-card" class="latest-card">
+            <div class="latest-card-head">
+              <span>最近一次重置</span>
+              <span class="tiny-label">LAST RESET</span>
+            </div>
+            <div id="latest-reset-empty" class="latest-empty">
+              <span class="empty-ring" aria-hidden="true"></span>
+              <div>
+                <strong>尚未捕捉到重置</strong>
+                <p>记录器会保留每个窗口的最后状态。</p>
+              </div>
+            </div>
+            <div id="latest-reset-content" class="latest-content" hidden>
+              <div class="jump">
+                <span id="latest-before">—</span>
+                <span class="jump-arrow" aria-hidden="true">→</span>
+                <span id="latest-after">—</span>
+              </div>
+              <p id="latest-caption">—</p>
+              <div class="latest-foot">
+                <span id="latest-kind" class="tag">—</span>
+                <time id="latest-time">—</time>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="section-block quota-section">
+          <div class="section-heading">
+            <div>
+              <span class="section-kicker">LIVE SNAPSHOT</span>
+              <h2>当前剩余额度</h2>
+            </div>
+            <p id="last-success">等待第一次成功采样…</p>
+          </div>
+          <div id="quota-grid" class="quota-grid">
+            <article class="quota-card quota-card-placeholder">
+              <div class="skeleton skeleton-circle"></div>
+              <div class="placeholder-lines">
+                <span class="skeleton"></span>
+                <span class="skeleton"></span>
+              </div>
+            </article>
+          </div>
+          <div id="service-error" class="service-error" hidden></div>
+        </section>
+
+        <section class="section-block chart-section">
+          <div class="section-heading chart-heading">
+            <div>
+              <span class="section-kicker">OBSERVATION TRAIL</span>
+              <h2>剩余额度轨迹</h2>
+            </div>
+            <div id="chart-legend" class="chart-legend"></div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="history-chart" aria-label="剩余额度历史折线图"></canvas>
+            <div id="chart-empty" class="chart-empty" hidden>
+              积累两次采样后，这里会显示变化轨迹。
+            </div>
+          </div>
+        </section>
+
+        <section class="section-block history-section">
+          <div class="section-heading">
+            <div>
+              <span class="section-kicker">RESET ARCHIVE</span>
+              <h2>重置记录</h2>
+            </div>
+            <p>“重置前剩余”取自重置发生前最后一次成功采样。</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>检测时间</th>
+                  <th>窗口</th>
+                  <th>重置类型</th>
+                  <th>重置前剩余</th>
+                  <th>重置后剩余</th>
+                  <th>旧计划时间</th>
+                  <th>观测方式</th>
+                  <th>来源</th>
+                </tr>
+              </thead>
+              <tbody id="reset-table-body"></tbody>
+            </table>
+            <div id="table-empty" class="table-empty">
+              <span>0</span>
+              <p>没有重置记录。后台服务会在 Codex 退出后继续积累。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="info-grid">
+          <article>
+            <span class="info-index">01</span>
+            <h3>怎么判断</h3>
+            <p>
+              Codex 返回已用百分比。记录器换算成剩余百分比，并在正常停止前强制保存一次最终样本。
+            </p>
+          </article>
+          <article>
+            <span class="info-index">02</span>
+            <h3>怎么区分</h3>
+            <p>
+              跨过原计划时间的标记为预定重置；跨记录器停机区间的事件会明确标为“最后已知值”。
+            </p>
+          </article>
+          <article>
+            <span class="info-index">03</span>
+            <h3>保存在哪里</h3>
+            <p id="data-dir" class="data-path">正在读取记录目录…</p>
+          </article>
+        </section>
+      </main>
+
+      <footer>
+        <span>Codex Quota Recorder · 数据只保存在本机</span>
+        <span id="footer-version">v—</span>
+      </footer>
+    </div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

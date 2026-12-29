@@ -1,0 +1,52 @@
+body {
+  background: #0f172a;
+  color: #e2e8f0;
+  font: 16px/1.7 system-ui;
+}
+main {
+  max-width: 820px;
+  margin: 4vh auto;
+  padding: 16px;
+}
+section {
+  background: #172338;
+  border-radius: 16px;
+  padding: 22px;
+  margin: 20px 0;
+}
+a,
+#state,
+#feedback {
+  color: #5eead4;
+}
+input,
+textarea,
+select,
+button {
+  background: #0e1829;
+  color: inherit;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 9px;
+  font: inherit;
+  accent-color: #14b8a6;
+}
+button {
+  cursor: pointer;
+  background: #125e60;
+  margin: 4px;
+}
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+label {
+  display: inline-block;
+  margin-right: 12px;
+}
+p {
+  overflow-wrap: anywhere;
+}
+h2 {
+  margin-top: 0;
+}

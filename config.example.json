@@ -1,0 +1,10 @@
+{
+  "port": 47831,
+  "pollIntervalSeconds": 60,
+  "minUsageDropPercent": 5,
+  "freshResetMaxUsedPercent": 1,
+  "scheduledToleranceSeconds": 180,
+  "offlineGapFactor": 2.5,
+  "sampleHeartbeatMinutes": 10,
+  "historyLimit": 500
+}

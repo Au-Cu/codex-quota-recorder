@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>额度自动化</title
+  ><link rel="stylesheet" href="/automation.css" />
+  <main>
+    <a href="/">← 额度概览</a>
+    <h1>额度自动化</h1>
+    <p id="state"></p>
+    <button id="check">立即检查</button
+    ><button id="ack">解除未确认投递等待（不重发）</button>
+    <section id="queue">
+      <h2>待恢复任务</h2>
+      <div id="jobs"></div>
+    </section>
+    <section id="settings">
+      <h2>调度设置</h2>
+      <label><input type="checkbox" id="resume" /> 自动续跑</label>
+      <label><input type="checkbox" id="warm" /> 自动激活额度</label>
+      <label><input type="checkbox" id="paused" /> 暂停全部</label>
+      <p>
+        恢复策略
+        <select id="policy">
+          <option value="latest">最近一次</option>
+          <option value="all">按队列顺序</option>
+          <option value="project">指定项目</option>
+          <option value="selected">选中会话</option>
+        </select>
+      </p>
+      <label>有效时段（本地时间，起止相同为全天） <input id="hours" /></label>
+      <p>项目完整路径，每行一个，留空代表全部（指定项目模式须填写）</p>
+      <textarea id="projects"></textarea>
+      <p>继续指令</p>
+      <textarea id="message" rows="5"></textarea>
+      <h3>Windows 通知</h3>
+      <div id="notify"></div>
+      <p><button id="save">保存设置</button> <span id="feedback"></span></p>
+    </section>
+    <section id="history">
+      <h2>执行记录</h2>
+      <div id="events"></div>
+    </section>
+  </main>
+  <script src="/automation.js"></script>
+</html>

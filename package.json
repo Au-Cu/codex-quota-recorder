@@ -1,0 +1,24 @@
+{
+  "name": "codex-quota-recorder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "记录 Codex 限额重置前最后一次观测到的剩余额度。",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18.18"
+  },
+  "scripts": {
+    "start": "node src/app.js --open",
+    "start:quiet": "node src/app.js --no-open",
+    "sample": "node src/app.js --sample-once",
+    "demo": "node src/app.js --demo --open",
+    "test": "node --test",
+    "test:tray": "powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File tray/quota-tray.ps1 -SelfTest",
+    "test:all": "npm test && npm run test:tray",
+    "smoke": "node scripts/smoke-appserver.js"
+  },
+  "dependencies": {
+    "@openai/codex": "0.145.0"
+  }
+}
