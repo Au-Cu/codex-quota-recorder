@@ -1,256 +1,106 @@
-# Codex 限额重置前剩余额度记录器
+# Codex Quota Recorder
 
-## v1.0.0 自动化
+**上次额度刷新前，我还剩多少？** 在 Windows 上按 `Ctrl + Shift + Q`，就能看到 Codex 当前余量、下次重置时间，以及上次重置前后的剩余百分比。
 
-GitHub 首版从 v1.0.0 开始编号，包含原本地版 v1.3.0 的记录、高清托盘、自动续跑和额度激活功能。自动化仍需真实额度重置验证。安装包不含本机历史、旧版备份和可选个人插件。
+[下载 Windows 版 ZIP](https://github.com/Au-Cu/codex-quota-recorder/releases/download/v1.0.0/codex-quota-recorder-github-v1.0.0.zip) · [查看发布说明](https://github.com/Au-Cu/codex-quota-recorder/releases/latest) · [反馈问题](https://github.com/Au-Cu/codex-quota-recorder/issues)
 
-Windows 使用 Node 24、桌面版 Codex CLI 和本机 ChatGPT 订阅。运行 npm ci 后，在项目根目录执行
+假设睡前你还剩 50% 的周额度，凌晨额度刷新，早上又用掉了 8%。打开卡片就能分清这三个数字。
 
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-autostart.ps1 -EnableAutomation
+| 卡片里的信息 | 示例 | 含义 |
+| --- | --- | --- |
+| 当前剩余 | 92% | 最近一次采样时还能用多少 |
+| 最近一次重置 | **50% → 100%** | 重置前最后一次读数，以及重置后首次读数 |
+| 计划重置 | 周五 02:00 | 当前窗口预计刷新的本地时间 |
 
-新安装省略开关为模拟模式。已有安装保留设置。Ctrl+Shift+Q 优先，冲突时尝试 Ctrl+Alt+Q 和 Ctrl+Alt+U。右键可独立开关、暂停，或进入 [管理页](http://127.0.0.1:47831/automation.html) 调整顺序、选择、排除、时段、通知与指令。立即检查仍遵循所有门槛。设置和最近 120 条事件保存在数据目录 automation.json，勿在指令中填写秘密。暂停不会终止已经提交的工作。
+记录器默认每 60 秒检查一次。关闭 Codex 后，只要 Windows 仍保持登录、电脑唤醒且联网，后台就能继续记录。你也可以选择让它在额度恢复后尝试续跑任务，或在空闲时激活新窗口。
 
-每轮采样调用本机 CLI 独立读取账户和额度。只读 state_5、thread_history_1、queue_1 和 goals_1 索引。首次连接仅建立基线，切换到新账户默认关闭。仅处理作者匹配、最新 turn 明确失败且错误为 usageLimitExceeded 的本地任务。Goal 还须处于 usageLimited。无作者、仅 Goal 标志、索引不兼容、队列非空、运行中、用量不明或有额外余额时保守等待。旧版采样历史仍是本机共享记录。队列额度是发现时读数。
+## 安装
 
-默认只提交最新任务，其余同批排除。顺序模式一次一条。队列提交后观察原会话的新 turn，无法证明由哪一方发起。投递意图先落盘，结果未知不重发。检查接口错误退避 30 至 480 秒。窗口连续三次零用量、重置时间随时钟移动且接近完整长度才尝试临时只读请求。使用 CLI 默认模型和 low 推理，至少间隔 5 小时。计时固定后记录，未确认时不立即重试。实际计时由服务端决定。
+准备好 Windows、[Node.js 24](https://nodejs.org/) 和已用 ChatGPT 订阅账户登录的 Codex。安装脚本需要能找到 `codex.exe`。
 
-本机回滚运行以下命令。脚本复制备份到同级新目录并切换两个计划任务，继续使用现有历史。可加 -CheckOnly 检查备份。其他机器需用 -Backup 指定可信 v1.2.1 目录。
-
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/rollback.ps1
-
-详见 THIRD-PARTY.md。旧版仅采样的要求见下文。
-
-本机持续记录 Codex 限额，并在额度重置时永久保存“重置前最后一次观测到的剩余百分比”。
-
-例如 7 天窗口从剩余 `50%` 回到 `100%`，`resets.jsonl` 会保留：
-
-- 重置前剩余 `50%`；
-- 重置后剩余 `100%`；
-- 重置前最后采样时间；
-- 原计划与新计划重置时间；
-- 预定时间重置，或提前、人工或后台重置；
-- 连续采样，或跨记录器离线区间；
-- 是否可能在离线时段跨过多次重置。
-
-项目不会仅凭额度变化声称某次重置一定由 Tibo 操作。`early_or_manual` 只能说明重置早于原计划，无法证明具体操作者。
-
-## 最快捷的日常用法
-
-安装后不需要向 Codex 发问，也不需要打开网页：
-
-1. Windows 登录后，后台记录器和原生托盘会自动启动。
-2. 查看任务栏通知区域中的彩色额度图标：
-   - 绿色：最低剩余额度至少 `50%`；
-   - 黄色：最低剩余额度为 `20%–49%`；
-   - 红色：最低剩余额度低于 `20%`；
-   - 灰色：后台离线或当前只能显示最后已知值。
-3. 鼠标悬停即可看到最低剩余额度、窗口和更新时间。
-4. 单击图标，或按全局快捷键，打开原生额度卡片。
-5. 发生新重置时，Windows 会通知“重置前 → 重置后”的额度。
-
-卡片左下角和右键菜单会显示本机实际采用的快捷键。
-
-额度卡片完全是 Windows 原生窗口，不会打开浏览器。它显示：
-
-- 当前所有限额窗口；
-- 当前最低剩余额度；
-- 各窗口计划重置时间；
-- 最近一次重置前与重置后额度；
-- 连续采样或跨离线区间说明；
-- “立即采样”和“复制摘要”按钮。
-
-托盘右键菜单还可以打开最近 10 次重置的原生历史窗口。退出托盘只会关闭显示组件，后台记录器仍继续工作。
-
-### 高清与显示缩放
-
-托盘进程在创建任何窗口前启用 Windows Per-Monitor DPI v2：
-
-- 卡片和历史窗口按照所在显示器的实际 DPI 原生布局，不再由 Windows 把 96 DPI 位图放大；
-- 125%、150%、175%、200% 等缩放比例下，文字和分隔线保持清晰；
-- 动态托盘图标会从 32×32 自动提高到对应物理像素，例如 200% 缩放使用 64×64；
-- 高清预览 PNG 保存实际像素尺寸和 DPI 元数据，不用低分辨率截图二次拉伸。
-
-## Windows 安装或升级
-
-要求：Node.js 18.18 或更高版本，本机 Codex 已使用 ChatGPT 账户登录。
-
-在项目目录运行：
+1. [下载 ZIP](https://github.com/Au-Cu/codex-quota-recorder/releases/download/v1.0.0/codex-quota-recorder-github-v1.0.0.zip) 并解压到打算长期保留的位置。登录自启动会用到这个目录。
+2. 进入能看到 `package.json` 和 `scripts` 的文件夹，在资源管理器地址栏输入 `powershell`，按回车。
+3. 依次执行以下命令。第一条应显示 `v24` 开头的版本号，第二条应显示 Codex 的程序路径。如果找不到程序，请先检查安装和 PATH。
 
 ```powershell
-npm install
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-autostart.ps1
+node --version
+Get-Command codex.exe
+npm.cmd ci
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-autostart.ps1
 ```
 
-脚本会注册并立即启动两个登录任务：
+**首次安装建议先用上面的默认模式。** 额度记录和重置通知会正常工作，自动化只模拟检查，不会代你发消息。已经启用过自动化的用户重新安装时会保留设置。
 
-- `Codex Quota Recorder`：独立采样并保存历史；
-- `Codex Quota Tray`：显示任务栏图标、原生卡片和重置通知。
+安装后按 `Ctrl + Shift + Q`。看到卡片显示「记录器在线」和最近更新时间，就可以关闭 PowerShell。第一次重置前显示「尚未检测到」是正常的。
 
-手动重启托盘：
+## 日常查看
+
+| 想做什么 | 怎么操作 |
+| --- | --- |
+| 快速看余量 | 鼠标悬停在任务栏右下角的彩色数字图标上。图标可能收在 ∧ 里 |
+| 展开或收起卡片 | 单击图标，或按 `Ctrl + Shift + Q`。按 `Esc` 收起 |
+| 回看最近 10 次重置 | 右键图标，选择「最近 10 次重置」 |
+| 立即更新或复制摘要 | 点击卡片底部的「立即采样」或「复制摘要」 |
+| 查看趋势、导出 CSV | 打开[本机仪表盘](http://127.0.0.1:47831/) |
+
+卡片的大数字取所有窗口中最低的剩余比例。绿色表示至少 50%，黄色表示 20% 到不足 50%，红色表示低于 20%。灰色表示实时数据不可用，请看最后更新时间。
+
+快捷键被占用时，程序会依次尝试 `Ctrl + Alt + Q`、`Ctrl + Alt + U`。右键菜单会显示实际可用的组合。
+
+## 可选自动化
+
+**开启后，程序可能在你离开电脑时向 Codex 发消息，消耗订阅额度，并让原任务继续操作项目文件。** 建议先检查待恢复任务和授权范围。两项功能均为实验性功能，已用模拟数据测试，仍待真实额度重置验证。
+
+在安装目录运行以下命令进入正式执行模式。
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-tray.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-autostart.ps1 -EnableAutomation
 ```
 
-手动打开卡片：
+随后打开[本机自动化设置](http://127.0.0.1:47831/automation.html)，确认显示「自动模式」，勾选需要的功能并保存。已有的开关设置会保留。只在模拟模式里勾选开关不会实际发送消息。
+
+| 功能 | 什么时候执行 |
+| --- | --- |
+| 自动续跑 | 确认原任务因额度耗尽失败，且 5 小时和周额度都恢复可用后，尝试在原会话继续。默认仅处理最近一次中断 |
+| 自动激活额度 | 没有需要续跑的任务、没有检测到运行中的任务，并连续三次观察到空窗口的重置时间随时钟后移时，尝试发送一次简短的临时请求 |
+
+续跑优先。首次连接仅建立基线，不会批量唤醒旧任务。你可以指定项目、选择会话、调整队列顺序、修改继续指令、限制执行时段或关闭某类通知。
+
+**临时停用**可右键托盘选择「暂停全部自动化」。这会阻止后续自动投递，已经开始的任务需要在 Codex 中停止。退出托盘只隐藏界面，后台仍会运行。
+
+## 常见问题
+
+### 睡眠或关机期间发生重置，记录还可信吗？
+
+重新联网后，程序会比较停机前后的读数。「跨离线区间」表示前值是停机前最后已知余量。期间在其他设备上的消耗、确切重置时间和多次中间重置可能无法还原。「疑似提前重置」也无法说明是谁触发了重置。
+
+### 额度已经恢复，为什么没有续跑？
+
+先在托盘右键打开「查看执行记录」。检查是否处于模拟模式、暂停时段，或另一个窗口仍然耗尽。账户归属不明、存在额外付费余额、已有任务运行或本机索引不兼容时，程序会保守等待。
+
+普通任务需要明确的额度耗尽错误，Goal 还需处于额度受限状态。手动停止、暂停、归档和普通网络错误不会触发续跑。「已提交」只代表已尝试投递，请打开原会话核实进度。结果不明时不会自动重发。
+
+### 数据保存在哪里？
+
+在资源管理器地址栏输入 `%LOCALAPPDATA%\CodexQuotaRecorder`。其中 `resets.jsonl` 保存重置记录，`samples.jsonl` 保存采样历史，`automation.json` 保存队列、设置和最近执行记录。备份时可复制整个目录。
+
+自动化会只读检查本机 Codex 索引。记录可能包含项目路径、会话标识和自定义指令，请勿把整个数据目录发到公开 Issue，也不要在指令里填写密钥。
+
+### 如何卸载并保留历史？
+
+在安装目录运行以下命令，停止记录器和托盘并移除两个登录任务。历史文件会保留。
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-tray.ps1 -OpenCard
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\uninstall-autostart.ps1
 ```
 
-若托盘已运行，直接按卡片中显示的全局快捷键。
+<details>
+<summary>高级配置与开发验证</summary>
 
-只停止托盘、保留后台记录：
+复制 `config.example.json` 为 `config.json` 可调整采样周期等参数。托盘和安装脚本默认使用本机端口 47831。运行 `npm.cmd run test:all` 执行自动测试，`npm.cmd run smoke` 会读取当前登录账户的真实额度。
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop-tray.ps1
-```
+自动化依赖本机 Codex CLI 和只读 SQLite 索引，开发时验证的 CLI 版本为 `0.180.0-alpha.5.1`。不同版本可能存在兼容性差异。可选的个人插件和旧版回滚备份未随 ZIP 分发。
 
-停止后台记录器时，程序会先强制保存一份 `shutdown` 最终样本：
+</details>
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop.ps1
-```
-
-取消两个登录任务但保留全部历史：
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\uninstall-autostart.ps1
-```
-
-## 为什么退出 Codex 后仍能记录
-
-记录器不是 Codex Desktop 的子进程，而是 Windows 任务计划程序启动的独立后台进程：
-
-- 用户登录时自动启动；
-- 意外退出后每分钟重启；
-- 使用电池时继续运行；
-- 同一时间只允许一个记录器实例；
-- Codex 退出后仍按配置周期采样。
-
-Codex 正常退出时，个人插件的 `SessionEnd` Hook 还会额外请求一份 `session_end` 样本。Hook 是附加保障，不是唯一数据来源。
-
-只要 Windows 用户会话仍在运行，Codex 关闭期间发生的预定重置或统一后台重置，通常会在一个采样周期内被捕捉。
-
-## 记录器自身离线时发生重置
-
-`state.json` 持久保存停机前每个窗口的最后状态。恢复后的第一份样本会与该状态比较：
-
-- 若额度回升或窗口滚动，仍生成重置事件；
-- `beforeRemainingPercent` 保存停机前最后已知剩余额度；
-- 事件标记 `observationMode: "gap_recovery"`；
-- `observedAcrossGap: true`；
-- 若可能跨过多个完整窗口，标记 `possibleMultipleResets: true`。
-
-卡片和通知会明确写“离线前最后已知值”，不会把它伪装成重置瞬间的精确读数。电脑关机期间无法恢复精确重置时刻，也无法还原多个中间窗口的每次读数。
-
-## 可选的 Codex 对话内插件
-
-个人插件 `codex-quota-history` 仍可在新的 Codex 任务中使用：
-
-```text
-查看 Codex 当前额度和最近一次重置前剩余额度
-```
-
-或：
-
-```text
-$codex-quota-history:quota-history
-```
-
-托盘适合无需发问的日常查看；插件适合在对话中让 Codex 分析历史或解释重置记录。Codex 原生状态栏目前不接受自定义额度字段，因此托盘不直接嵌入 Codex 窗口。
-
-## 完整仪表盘（可选）
-
-仅在需要完整趋势图、全部历史或 CSV 导出时使用：
-
-```text
-http://127.0.0.1:47831
-```
-
-日常看额度不需要打开它。
-
-## 数据位置
-
-Windows：
-
-```text
-%LOCALAPPDATA%\CodexQuotaRecorder
-```
-
-主要文件：
-
-- `state.json`：每个窗口的最后样本；
-- `samples.jsonl`：变化样本、心跳样本和退出最终样本；
-- `resets.jsonl`：重置事件与重置前最后剩余额度；
-- `tray-state.json`：托盘已通知的最后重置 ID、实际快捷键与 DPI 诊断，不含账户凭据；
-- `quota-recorder.pid`：后台记录器进程号；
-- `quota-tray.pid`：托盘进程号；
-- `service.json`：本机服务位置描述；
-- `hook-events.jsonl`：插件生命周期 Hook 结果。
-
-记录器不会读取或保存 OAuth token/API key。额度由本机官方 Codex app-server 的 `account/rateLimits/read` 返回；回退数据来自 `~/.codex/sessions` 中最近的 `token_count.rate_limits` 快照。
-
-## 配置
-
-把 `config.example.json` 复制为 `config.json`：
-
-```json
-{
-  "port": 47831,
-  "pollIntervalSeconds": 60,
-  "minUsageDropPercent": 5,
-  "freshResetMaxUsedPercent": 1,
-  "scheduledToleranceSeconds": 180,
-  "offlineGapFactor": 2.5,
-  "sampleHeartbeatMinutes": 10,
-  "historyLimit": 500
-}
-```
-
-可用环境变量：
-
-- `CODEX_QUOTA_DATA_DIR`：自定义记录目录；
-- `CODEX_QUOTA_PORT`：自定义本地端口；
-- `CODEX_QUOTA_CODEX_BIN`：指定 `codex.exe` 或 `codex.js`。
-
-## 验证
-
-```powershell
-npm run test:all
-npm run smoke
-```
-
-只验证托盘格式与离线措辞：
-
-```powershell
-npm run test:tray
-```
-
-使用真实本机数据渲染卡片预览，但不启动常驻托盘或发送通知：
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -STA `
-  -File .\tray\quota-tray.ps1 `
-  -NoNotifications `
-  -RenderPreviewPath .\tray-preview.png
-```
-
-演示 `50% → 100%` 检测：
-
-```powershell
-npm run demo
-```
-
-演示数据写入项目内 `.demo-data`，不会读取真实账户。
-
-## 官方接口依据
-
-- [Codex app-server 协议](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md#protocol)
-- [`account/rateLimits/read` 字段](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md#7-rate-limits-chatgpt)
-- [Codex 插件打包](https://developers.openai.com/plugins/build/plugins)
-- [Codex 生命周期 Hooks](https://developers.openai.com/codex/hooks)
-
-## License
-
-MIT
+[MIT 许可证](LICENSE) · [第三方来源与许可](THIRD-PARTY.md)
